@@ -248,6 +248,7 @@ body {
   <button type="button" id="pause">일시정지</button>
   <button type="button" id="next" aria-label="다음 화면">다음 ▶</button>
   <button type="button" id="fs">전체화면</button>
+  <button type="button" id="upd" title="Claude 예약 작업을 열어 지금 실행하고, 새 내용이 올라오면 바로 반영합니다">⟳ 업데이트</button>
   <span id="hint">화면을 눌러도 다음 화면으로 넘어갑니다</span>
 </div>
 
@@ -504,6 +505,22 @@ body {
   }
   load();
   setInterval(load, 5 * 60 * 1000);
+
+  // 수동 업데이트: Claude 예약 작업 화면을 열고(거기서 '지금 실행'), 새 data.json이 올라올 때까지 30초마다 확인.
+  const TASK_URL = "https://claude.ai/code/scheduled/trig_01YLV5CUXT1K7CJ9Q9Vye6NH";
+  let watchTimer = null;
+  $("upd").onclick = () => {
+    window.open(TASK_URL, "_blank", "noopener");
+    const before = lastData && lastData.updatedAt;
+    const started = Date.now();
+    clearInterval(watchTimer);
+    $("hint").textContent = "업데이트 요청 · 새 내용이 올라오면 바로 반영됩니다";
+    watchTimer = setInterval(async () => {
+      await load();
+      if (lastData && lastData.updatedAt !== before) { clearInterval(watchTimer); $("hint").textContent = "업데이트 완료 · " + str(lastData.asofLabel); }
+      else if (Date.now() - started > 20 * 60 * 1000) { clearInterval(watchTimer); $("hint").textContent = "아직 새 내용이 없습니다 · 5분마다 계속 확인합니다"; }
+    }, 30 * 1000);
+  };
   document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
   window.addEventListener("online", load);
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
